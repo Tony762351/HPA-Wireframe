@@ -1,0 +1,728 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { 
+  Droplet, Shield, ShieldCheck, BugOff, Layers, 
+  Activity, Globe2, ChevronDown, Menu, X, 
+  Clock, TrendingUp, BookOpen, Wrench, Beaker,
+  Quote, Play, Award, Sun, CheckCircle, Leaf
+} from 'lucide-react';
+
+// --- CUSTOM SVG LOGO COMPONENT ---
+const HydropathLogo = ({ className }) => (
+  <svg viewBox="0 0 240 60" className={className} xmlns="http://www.w3.org/2000/svg">
+    <circle cx="30" cy="30" r="22" stroke="#00a9a2" strokeWidth="7" fill="none" />
+    <circle cx="30" cy="30" r="11" stroke="#00a9a2" strokeWidth="5" fill="none" />
+    <text x="65" y="28" fontFamily="Arial, sans-serif" fontWeight="900" fontSize="24" fill="#00a9a2" letterSpacing="0.5">HYDROPATH</text>
+    <text x="65" y="52" fontFamily="Arial, sans-serif" fontWeight="900" fontSize="24" fill="#00a9a2" letterSpacing="0.5">ASIA</text>
+  </svg>
+);
+
+// --- INTERACTIVE BACKGROUND CANVAS COMPONENT ---
+const FineSandBackground = () => {
+  const canvasRef = useRef(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext('2d');
+    let animationFrameId;
+    let particles = [];
+    
+    // The palette of lighter blue colors
+    const colors = [
+      '135, 206, 250', // Light Sky Blue
+      '0, 169, 162',   // Hydropath Turquoise
+      '176, 224, 230'  // Powder Blue
+    ];
+
+    let scrollProgress = 0;
+
+    const resize = () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      initParticles();
+    };
+
+    const handleScroll = () => {
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+      scrollProgress = Math.max(0, Math.min(1, window.scrollY / maxScroll));
+    };
+
+    class Particle {
+      constructor() {
+        this.originalX = Math.random() * window.innerWidth;
+        this.baseY = Math.random() * window.innerHeight;
+        this.x = this.originalX;
+        this.y = this.baseY;
+        this.size = Math.random() * 1.5 + 0.8; 
+        this.angle = Math.random() * Math.PI * 2;
+        this.speed = Math.random() * 0.01 + 0.005;
+        this.hoverRadius = Math.random() * 3 + 1;
+        this.baseAlpha = Math.random() * 0.5 + 0.2;
+        this.color = colors[Math.floor(Math.random() * colors.length)];
+        this.noiseOffset = (Math.random() - 0.5) * 350; // Add natural random scatter
+      }
+
+      update(scrollProgress, centerX) {
+        // Hovering motion
+        this.angle += this.speed;
+        let targetX = this.originalX;
+
+        // Naturally scatter particles to the sides without forming a strict visible line
+        if (scrollProgress > 0.05) {
+          const shiftStrength = Math.min(1, (scrollProgress - 0.05) * 3);
+          const pushForce = window.innerWidth * 0.4; // Push them wide
+
+          if (this.originalX > centerX) {
+            targetX = this.originalX + (pushForce * shiftStrength) + (this.noiseOffset * shiftStrength);
+          } else {
+            targetX = this.originalX - (pushForce * shiftStrength) - (this.noiseOffset * shiftStrength);
+          }
+        }
+
+        // Smooth approach
+        this.x += (targetX - this.x) * 0.05;
+        this.y = this.baseY + Math.sin(this.angle) * this.hoverRadius;
+      }
+
+      draw(globalOpacity) {
+        const currentAlpha = this.baseAlpha * globalOpacity;
+        if (currentAlpha <= 0.01) return;
+
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${this.color}, ${currentAlpha})`;
+        ctx.fill();
+      }
+    }
+
+    const initParticles = () => {
+      particles = [];
+      // High density for section 1
+      const particleCount = Math.floor((window.innerWidth * window.innerHeight) / 1200);
+      for (let i = 0; i < particleCount; i++) {
+        particles.push(new Particle());
+      }
+    };
+
+    const animate = () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      
+      const centerX = window.innerWidth / 2;
+      
+      // Keeps elements visible until the very last section (fades out >95% scroll)
+      const globalOpacity = Math.max(0, Math.min(1, (0.95 - scrollProgress) * 15));
+
+      particles.forEach(p => {
+        p.update(scrollProgress, centerX);
+        p.draw(globalOpacity);
+      });
+
+      animationFrameId = requestAnimationFrame(animate);
+    };
+
+    window.addEventListener('resize', resize);
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    
+    resize();
+    handleScroll();
+    animate();
+
+    return () => {
+      window.removeEventListener('resize', resize);
+      window.removeEventListener('scroll', handleScroll);
+      cancelAnimationFrame(animationFrameId);
+    };
+  }, []);
+
+  return (
+    <canvas 
+      ref={canvasRef} 
+      className="fixed inset-0 z-[5] pointer-events-none"
+    />
+  );
+};
+
+// --- MAIN APPLICATION COMPONENT ---
+export default function App() {
+  const navItems = [
+    { name: 'Home' },
+    { name: 'Applications', hasDropdown: true },
+    { name: 'Sectors', hasDropdown: true },
+    { name: 'Products', hasDropdown: true },
+    { name: 'Technology', hasDropdown: true },
+    { name: 'Why Us?', hasDropdown: true }
+  ];
+
+  return (
+    <div className="min-h-screen font-sans text-slate-800 relative selection:bg-[#00a9a2] selection:text-white overflow-x-hidden bg-slate-50">
+      <FineSandBackground />
+
+      {/* --- HEADER --- */}
+      <header className="fixed w-full top-0 z-[50] bg-white/95 backdrop-blur-md shadow-sm border-b border-slate-100 transition-all duration-300">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center h-20 gap-4">
+            {/* Logo Area (Left) */}
+            <div className="flex items-center cursor-pointer flex-shrink-0">
+              <HydropathLogo className="h-10 w-auto" />
+            </div>
+
+            {/* Desktop & Mobile Nav (Right) - Always visible and scrollable horizontally on smaller screens */}
+            <nav className="flex items-center space-x-4 md:space-x-6 lg:space-x-8 overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] flex-1 justify-end">
+              {navItems.map((item) => (
+                <a 
+                  key={item.name} 
+                  href={`#${item.name.toLowerCase().replace(' ', '-')}`}
+                  className="text-sm font-semibold text-[#3c4687] hover:text-[#00a9a2] transition-colors flex items-center whitespace-nowrap"
+                >
+                  {item.name}
+                  {item.hasDropdown && <ChevronDown className="w-4 h-4 ml-1 opacity-50" />}
+                </a>
+              ))}
+              
+              <button className="bg-[#3c4687] hover:bg-[#2a3260] text-white px-5 py-2.5 rounded-lg font-bold text-sm transition-all shadow-md ml-4 whitespace-nowrap flex-shrink-0">
+                Contact Us
+              </button>
+            </nav>
+          </div>
+        </div>
+      </header>
+
+      {/* --- MAIN CONTENT --- */}
+      <main className="pt-20">
+        
+        {/* 1. HERO SECTION (White) */}
+        <section className="pt-20 pb-28 lg:pt-32 lg:pb-32 bg-white">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-[10]">
+            <div className="grid lg:grid-cols-12 gap-12 lg:gap-8 items-center">
+              {/* Left Side: Text */}
+              <div className="lg:col-span-8 max-w-2xl">
+                <div className="inline-flex items-center px-4 py-1.5 rounded-full bg-slate-50 border border-[#00a9a2]/30 text-[#00a9a2] text-sm font-bold mb-8 shadow-sm">
+                  <Globe2 className="w-4 h-4 mr-2" /> Proven Across Asia
+                </div>
+                <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-[#3c4687] leading-tight mb-6">
+                  Leading Water Treatment for a Sustainable & High Efficiency Future
+                </h1>
+                <p className="text-lg md:text-xl text-slate-600 mb-10 leading-relaxed">
+                  Reduce scale, biofouling & chemical dependency in cooling and industrial systems. Backed by science, engineered for immediate ROI.
+                </p>
+                
+                <div className="flex flex-col sm:flex-row gap-4">
+                  <button className="bg-[#00a9a2] hover:bg-[#008f89] text-white px-8 py-4 rounded-lg font-bold text-lg transition-all shadow-md">
+                    Discover Hydropath Solutions
+                  </button>
+                  <button className="bg-[#3c4687] hover:bg-[#2a3260] text-white px-8 py-4 rounded-lg font-bold text-lg transition-all shadow-md">
+                    Contact Us
+                  </button>
+                </div>
+              </div>
+
+              {/* Right Side: Video (Reduced size 75%) */}
+              <div className="lg:col-span-4 flex justify-center lg:justify-end">
+                <div className="relative rounded-2xl overflow-hidden shadow-2xl group aspect-[4/5] w-full max-w-[260px] bg-slate-900 border-4 border-white">
+                  <img 
+                    src="https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&q=80&w=1200" 
+                    alt="Hydropath Technology Video" 
+                    className="absolute inset-0 w-full h-full object-cover opacity-60 group-hover:opacity-40 transition-opacity duration-500" 
+                  />
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <div className="w-16 h-16 bg-[#00a9a2] rounded-full flex items-center justify-center shadow-lg shadow-[#00a9a2]/40 cursor-pointer hover:scale-110 transition-transform duration-300">
+                      <Play className="w-6 h-6 text-white ml-1" fill="currentColor" />
+                    </div>
+                  </div>
+                  <div className="absolute bottom-4 left-4 right-4 flex justify-center">
+                    <div className="bg-black/50 backdrop-blur-sm rounded-full px-4 py-2 flex items-center gap-2">
+                      <div className="w-2 h-2 bg-red-500 rounded-full animate-pulse"></div>
+                      <h3 className="text-white font-bold text-[10px] tracking-widest uppercase">Watch Intro</h3>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 2. AWARDS SECTION (White) - Moved Above Stats */}
+        <section className="py-24 bg-white">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-[10]">
+            <div className="text-center mb-16">
+              <h2 className="text-3xl md:text-4xl font-bold text-[#3c4687] mb-4">Recognized Globally for Excellence</h2>
+              <p className="text-lg text-slate-600 max-w-2xl mx-auto">
+                Our technology has been rigorously tested and certified by the world's most prestigious environmental and industrial authorities.
+              </p>
+            </div>
+
+            {/* Main Award: Solar Impulse */}
+            <div className="bg-gradient-to-br from-[#f0f9f8] to-white border border-[#00a9a2]/20 rounded-3xl p-8 md:p-12 shadow-sm mb-12 overflow-hidden relative">
+              <div className="absolute top-0 right-0 w-64 h-64 bg-[#00a9a2]/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2"></div>
+              <div className="grid md:grid-cols-5 gap-8 items-center relative z-10">
+                <div className="md:col-span-2 flex justify-center md:justify-start">
+                  <div className="w-48 h-48 bg-white rounded-full shadow-md flex items-center justify-center border-4 border-[#00a9a2]/10 p-6 flex-col">
+                    <Sun className="w-16 h-16 text-[#00a9a2] mb-2" />
+                    <Leaf className="w-8 h-8 text-[#3c4687] absolute bottom-12 right-12 opacity-80" />
+                    <span className="text-[#3c4687] font-black text-center text-sm uppercase tracking-widest leading-tight">Solar<br/>Impulse</span>
+                  </div>
+                </div>
+                <div className="md:col-span-3 text-center md:text-left">
+                  <div className="inline-block px-3 py-1 bg-[#00a9a2]/10 text-[#00a9a2] font-bold text-xs uppercase tracking-wider rounded-full mb-4">
+                    Top 1000 Global Solutions
+                  </div>
+                  <h3 className="text-2xl md:text-3xl font-bold text-[#3c4687] mb-4">
+                    Solar Impulse Efficient Solution
+                  </h3>
+                  <p className="text-slate-600 text-lg mb-6 leading-relaxed">
+                    Awarded as one of the world's 1000 efficient solutions by the Solar Impulse Foundation, acknowledging our profound impact on environmental sustainability and economic profitability.
+                  </p>
+                  <div className="flex flex-col sm:flex-row items-center md:items-start gap-4 text-sm font-bold text-[#3c4687]">
+                    <div className="flex items-center bg-white px-4 py-2 rounded-lg shadow-sm border border-slate-100">
+                      <CheckCircle className="w-5 h-5 text-[#00a9a2] mr-2" />
+                      4,000+ Professional Evaluations
+                    </div>
+                    <div className="flex items-center bg-white px-4 py-2 rounded-lg shadow-sm border border-slate-100">
+                      <ShieldCheck className="w-5 h-5 text-[#00a9a2] mr-2" />
+                      Assessed by 500+ Experts
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Other 4 Awards Grid */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+              {[
+                { name: "Queen's Award for Enterprise", desc: "Innovation Category", icon: <Award className="w-8 h-8" /> },
+                { name: "Waterwise Marque", desc: "Water Efficiency", icon: <Droplet className="w-8 h-8" /> },
+                { name: "ISO 9001 Certified", desc: "Quality Management", icon: <Shield className="w-8 h-8" /> },
+                { name: "WRAS Approved", desc: "Water Regulations", icon: <Activity className="w-8 h-8" /> }
+              ].map((award, i) => (
+                <div key={i} className="bg-white border border-slate-100 p-6 rounded-2xl shadow-sm text-center flex flex-col items-center justify-center hover:shadow-md transition-shadow">
+                  <div className="text-[#00a9a2] mb-4 bg-[#f0f9f8] p-3 rounded-full">
+                    {award.icon}
+                  </div>
+                  <h4 className="font-bold text-[#3c4687] mb-1">{award.name}</h4>
+                  <p className="text-xs text-slate-500 uppercase tracking-wider font-semibold">{award.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* 3. STATS SECTION (Turquoise) - Moved Below Awards */}
+        <section className="bg-[#f0f9f8] border-y border-[#00a9a2]/10">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 relative z-[10]">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center divide-x divide-[#00a9a2]/20">
+              <div className="px-4">
+                <div className="text-4xl font-black text-[#00a9a2] mb-1">11</div>
+                <div className="text-sm font-bold text-[#3c4687] uppercase tracking-wide">Asian Countries</div>
+              </div>
+              <div className="px-4">
+                <div className="text-4xl font-black text-[#00a9a2] mb-1">Up to 80%</div>
+                <div className="text-sm font-bold text-[#3c4687] uppercase tracking-wide">Chemical Reduction</div>
+              </div>
+              <div className="px-4">
+                <div className="text-4xl font-black text-[#00a9a2] mb-1">Up to 15%</div>
+                <div className="text-sm font-bold text-[#3c4687] uppercase tracking-wide">Energy Savings</div>
+              </div>
+              <div className="px-4">
+                <div className="text-4xl font-black text-[#00a9a2] mb-1">30-50%</div>
+                <div className="text-sm font-bold text-[#3c4687] uppercase tracking-wide">Efficiency Improvement</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 4. BENEFITS OF HYDROPATH (Turquoise) */}
+        <section className="py-24 bg-[#f0f9f8]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-[10]">
+            <div className="text-center max-w-3xl mx-auto mb-16">
+              <h2 className="text-3xl md:text-4xl font-bold text-[#3c4687] mb-6">One Solution - Solve Multiple Problems</h2>
+              <p className="text-lg text-slate-600">
+                Hydropath utilizes patented AM radio frequency technology to induce a specialized signal throughout your entire water system. It treats the root cause of scaling and biofouling without heavy chemical reliance.
+              </p>
+            </div>
+            
+            <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+              {[
+                { title: 'Remove existing scale', icon: <Activity className="w-8 h-8"/> },
+                { title: 'Prevent scale formation', icon: <Shield className="w-8 h-8"/> },
+                { title: 'Eliminate bacteria and algae', icon: <BugOff className="w-8 h-8"/> },
+                { title: 'Enhance flocculation', icon: <Layers className="w-8 h-8"/> }
+              ].map((benefit, i) => (
+                <div key={i} className="bg-white p-8 rounded-2xl shadow-sm border border-white hover:border-[#00a9a2]/30 hover:shadow-md transition-all text-center">
+                  <div className="w-16 h-16 bg-[#f0f9f8] rounded-full flex items-center justify-center text-[#00a9a2] mb-6 mx-auto">
+                    {benefit.icon}
+                  </div>
+                  <h3 className="text-xl font-bold text-[#3c4687]">{benefit.title}</h3>
+                </div>
+              ))}
+            </div>
+
+            <div className="text-center">
+              <button className="bg-[#00a9a2] hover:bg-[#008f89] text-white px-8 py-4 rounded-lg font-bold text-lg transition-all shadow-md">
+                Know more
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* 5. POPULAR APPLICATIONS (White) */}
+        <section className="py-24 bg-white">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-[10] text-center">
+            <div className="max-w-2xl mx-auto mb-16">
+              <h2 className="text-3xl md:text-4xl font-bold text-[#3c4687] mb-4">Popular Applications</h2>
+              <p className="text-lg text-slate-600">Targeted electronic solutions engineered for the most critical components of your infrastructure.</p>
+            </div>
+            
+            <div className="grid md:grid-cols-3 gap-8 mb-12">
+              {[
+                { title: 'Cooling Tower', img: 'https://images.unsplash.com/photo-1542282088-fe8426682b8f?auto=format&fit=crop&q=80&w=800' },
+                { title: 'Heat Exchange', img: 'https://images.unsplash.com/photo-1581092580497-e0d23cbdf1dc?auto=format&fit=crop&q=80&w=800' },
+                { title: 'Wastewater', img: 'https://images.unsplash.com/photo-1505764761634-1d77b57e1966?auto=format&fit=crop&q=80&w=800' },
+                { title: 'Industrial Equipment', img: 'https://images.unsplash.com/photo-1565514020179-026b92b84bb6?auto=format&fit=crop&q=80&w=800' },
+                { title: 'Residential Usage', img: 'https://images.unsplash.com/photo-1460317442991-0ec209397118?auto=format&fit=crop&q=80&w=800' },
+                { title: 'Swimming Pool', img: 'https://images.unsplash.com/photo-1576013551627-1cc001f808c1?auto=format&fit=crop&q=80&w=800' }
+              ].map((app, i) => (
+                <div key={i} className="group relative h-64 md:h-72 rounded-2xl overflow-hidden shadow-sm text-left bg-slate-100">
+                  <img src={app.img} alt={app.title} className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+                  <div className="absolute bottom-0 left-0 p-6 z-20">
+                    <h3 className="text-xl font-bold text-white mb-1" style={{ textShadow: '0 2px 10px rgba(0,0,0,0.8), 0 2px 4px rgba(0,0,0,0.9)' }}>{app.title}</h3>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <button className="bg-[#00a9a2] hover:bg-[#008f89] text-white px-8 py-4 rounded-lg font-bold text-lg transition-all shadow-md inline-block">
+              View All Applications
+            </button>
+          </div>
+        </section>
+
+        {/* 6. MAIN SECTORS (Turquoise) */}
+        <section className="py-24 bg-[#f0f9f8]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-[10] text-center">
+            <div className="max-w-2xl mx-auto mb-16">
+              <h2 className="text-3xl md:text-4xl font-bold text-[#3c4687] mb-4">Industries We Serve</h2>
+              <p className="text-lg text-slate-600">Proven success across diverse sectors demanding uncompromising reliability and performance.</p>
+            </div>
+            
+            <div className="grid md:grid-cols-3 gap-6 mb-12">
+              {[
+                { title: 'Commercial', img: 'https://images.unsplash.com/photo-1519567281027-d15c10255c4d?auto=format&fit=crop&q=80&w=800' },
+                { title: 'Hospitality', img: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&q=80&w=800' },
+                { title: 'Hospitals', img: 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&q=80&w=800' },
+                { title: 'Food and Beverage', img: 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&q=80&w=800' },
+                { title: 'Agriculture & Aquaculture', img: 'https://images.unsplash.com/photo-1625246333195-78d9c38ad449?auto=format&fit=crop&q=80&w=800' },
+                { title: 'Marine', img: 'https://images.unsplash.com/photo-1504913659239-6abc88ea9b3e?auto=format&fit=crop&q=80&w=800' }
+              ].map((sector, i) => (
+                <div key={i} className="group relative h-56 rounded-xl overflow-hidden shadow-sm text-left bg-slate-100">
+                  <img src={sector.img} alt={sector.title} className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+                  <div className="absolute bottom-0 left-0 p-5 z-20">
+                    <h3 className="text-lg font-bold text-white leading-tight" style={{ textShadow: '0 2px 10px rgba(0,0,0,0.8), 0 2px 4px rgba(0,0,0,0.9)' }}>{sector.title}</h3>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <button className="bg-[#00a9a2] hover:bg-[#008f89] text-white px-8 py-4 rounded-lg font-bold text-lg transition-all shadow-md inline-block">
+              View All Sectors
+            </button>
+          </div>
+        </section>
+
+        {/* 7. FIVE FOCUS AREAS (White) */}
+        <section className="py-20 bg-white">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-[10]">
+            <h2 className="text-2xl md:text-3xl font-bold text-[#3c4687] text-center mb-12">Achieve Operational Excellence in 5 Key Areas</h2>
+            <div className="flex flex-wrap justify-center gap-6 lg:gap-10">
+              {[
+                { title: 'Save Water', icon: <Droplet className="w-7 h-7"/> },
+                { title: 'Improve Lifespan', icon: <Wrench className="w-7 h-7"/> },
+                { title: 'Optimise Chemicals', icon: <Beaker className="w-7 h-7"/> },
+                { title: 'Reduce Downtime', icon: <Clock className="w-7 h-7"/> },
+                { title: 'Improve Efficiency', icon: <TrendingUp className="w-7 h-7"/> }
+              ].map((area, i) => (
+                <div key={i} className="flex flex-col items-center bg-[#f0f9f8] px-8 py-8 rounded-2xl min-w-[170px] border border-[#00a9a2]/10 shadow-sm">
+                  <div className="text-[#00a9a2] mb-4 bg-white p-3 rounded-full shadow-sm">{area.icon}</div>
+                  <span className="font-bold text-[#3c4687] text-center">{area.title}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* 8. ESG & SDG GOALS (Turquoise) */}
+        <section className="py-24 bg-[#f0f9f8]">
+          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative z-[10] text-center">
+            <div className="bg-white rounded-3xl p-10 lg:p-16 shadow-sm border border-slate-100">
+              <div className="inline-flex items-center justify-center px-4 py-1.5 rounded-full bg-[#f0f9f8] text-[#00a9a2] text-sm font-bold mb-6">
+                Sustainable Impact
+              </div>
+              <h2 className="text-3xl md:text-4xl font-bold text-[#3c4687] mb-6">
+                Aligning with Asia's ESG & SDG Goals
+              </h2>
+              <p className="text-lg text-slate-700 mb-10 leading-relaxed max-w-3xl mx-auto">
+                Hydropath technology represents a profound sustainability leap. By transitioning from chemical dependency to physical electronic conditioning, facilities instantly shrink their environmental footprint and align with global green initiatives. Reduced chemical discharge and lowered carbon footprints are achieved simultaneously.
+              </p>
+              
+              <button className="bg-[#00a9a2] hover:bg-[#008f89] text-white px-8 py-4 rounded-lg font-bold text-lg transition-all shadow-md inline-block">
+                Know More About ESG Impact
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* 9. CASE STUDIES (White) */}
+        <section className="py-24 bg-white">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-[10] text-center">
+            <div className="max-w-2xl mx-auto mb-16">
+              <div className="flex items-center justify-center text-[#00a9a2] font-bold mb-3">
+                <ShieldCheck className="w-5 h-5 mr-2" /> Proven Results
+              </div>
+              <h2 className="text-3xl md:text-4xl font-bold text-[#3c4687]">Successful Case Studies</h2>
+            </div>
+            
+            <div className="grid md:grid-cols-3 gap-8 mb-12 text-left">
+              {[
+                { 
+                  title: 'Seawater Application: Barnacle Prevention', 
+                  category: 'Marine & Offshore',
+                  excerpt: 'Successfully removed and prevented barnacle attachment in vital cooling pipes using specialized frequency conditioning.',
+                  img: 'https://images.unsplash.com/photo-1634032170383-70db646eb5ca?auto=format&fit=crop&q=80&w=800'
+                },
+                { 
+                  title: 'Hot Spring: Scale & Bacteria Control', 
+                  category: 'Hospitality',
+                  excerpt: 'Effectively removed extremely hard limescale on pipes that was previously difficult to clean, while controlling bacterial growth.',
+                  img: 'https://images.unsplash.com/photo-1588693839129-23c5097b39f1?auto=format&fit=crop&q=80&w=800'
+                },
+                { 
+                  title: 'Swimming Pool: Enhanced Flocculation', 
+                  category: 'Commercial',
+                  excerpt: 'Dramatically enhanced flocculation resulting in crystal clear water, reduced chlorine smell, and significantly reduced backwash frequency.',
+                  img: 'https://images.unsplash.com/photo-1518349619113-03114f06ac3a?auto=format&fit=crop&q=80&w=800'
+                }
+              ].map((study, i) => (
+                <div key={i} className="bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-100 flex flex-col h-full relative group">
+                  <div className="h-56 overflow-hidden relative bg-slate-100">
+                    <img src={study.img} alt={study.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                    <div className="absolute top-4 left-4 bg-white/95 backdrop-blur-sm text-[#00a9a2] text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider shadow-sm">
+                      {study.category}
+                    </div>
+                  </div>
+                  <div className="p-6 flex flex-col flex-grow bg-white relative z-10">
+                    <h3 className="text-xl font-bold text-[#3c4687] mb-3 leading-tight">{study.title}</h3>
+                    <p className="text-slate-600 mb-6 flex-grow text-sm leading-relaxed">{study.excerpt}</p>
+                    <span className="text-[#00a9a2] font-bold mt-auto hover:text-[#008f89] transition-colors cursor-pointer">
+                      Read more
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <button className="bg-[#00a9a2] hover:bg-[#008f89] text-white px-8 py-4 rounded-lg font-bold text-lg transition-all shadow-md inline-block">
+              Read All Cases
+            </button>
+          </div>
+        </section>
+
+        {/* 10. BLOG / INSIGHTS (Turquoise) */}
+        <section className="py-24 bg-[#f0f9f8]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-[10] text-center">
+            <div className="max-w-2xl mx-auto mb-16">
+              <div className="flex items-center justify-center text-[#00a9a2] font-bold mb-3">
+                <BookOpen className="w-5 h-5 mr-2" /> Technical Insights
+              </div>
+              <h2 className="text-3xl md:text-4xl font-bold text-[#3c4687]">Popular articles from Hydropath Asia</h2>
+            </div>
+            
+            <div className="grid md:grid-cols-3 gap-8 mb-12 text-left">
+              {[
+                { 
+                  title: 'High TDS water management strategies for industry', 
+                  category: 'Engineering',
+                  excerpt: 'Managing cycles of concentration (CoC) effectively when incoming makeup water already contains high levels of dissolved minerals...',
+                  img: 'https://images.unsplash.com/photo-1581093458791-9f3c3900df4b?auto=format&fit=crop&q=80&w=600'
+                },
+                { 
+                  title: 'Biofilm control: Breaking the chemical dependency loop', 
+                  category: 'Water Quality',
+                  excerpt: 'Discover why continuously increasing biocide dosages often fails to remove established biofilm, and how physical conditioning breaks the cycle...',
+                  img: 'https://images.unsplash.com/photo-1582213782179-e0d53f98f2ca?auto=format&fit=crop&q=80&w=600'
+                },
+                { 
+                  title: 'Why cooling towers scale rapidly in Asia countries', 
+                  category: 'Cooling Systems',
+                  excerpt: 'Understanding the unique challenges of high ambient temperatures, humidity, and local water supply issues across Southeast Asia...',
+                  img: 'https://images.unsplash.com/photo-1518536691459-bc1cb97537b0?auto=format&fit=crop&q=80&w=600'
+                }
+              ].map((blog, i) => (
+                <div key={i} className="bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-100 flex flex-col h-full group">
+                  <div className="h-48 overflow-hidden bg-slate-100">
+                    <img src={blog.img} alt={blog.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                  </div>
+                  <div className="p-6 flex flex-col flex-grow relative z-10 bg-white">
+                    <span className="text-xs font-bold text-[#00a9a2] uppercase tracking-wider mb-2">{blog.category}</span>
+                    <h3 className="text-xl font-bold text-[#3c4687] mb-3 leading-tight">{blog.title}</h3>
+                    <p className="text-slate-600 mb-6 flex-grow">{blog.excerpt}</p>
+                    <span className="text-[#00a9a2] font-bold mt-auto hover:text-[#008f89] transition-colors cursor-pointer">
+                      Read more
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <button className="bg-[#00a9a2] hover:bg-[#008f89] text-white px-8 py-4 rounded-lg font-bold text-lg transition-all shadow-md inline-block">
+              Read All Blogs
+            </button>
+          </div>
+        </section>
+
+        {/* 11. QUALIFICATION & WHY NOW SECTION (White) */}
+        <section className="py-24 bg-white">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-[10]">
+            <div className="bg-white border border-slate-100 rounded-3xl shadow-xl shadow-[#00a9a2]/5 overflow-hidden relative">
+              <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-[#00a9a2] to-[#3c4687]"></div>
+              
+              <div className="grid lg:grid-cols-2">
+                <div className="p-10 lg:p-16 flex flex-col justify-center bg-white relative z-10">
+                  <h2 className="text-3xl lg:text-4xl font-bold text-[#3c4687] mb-6">
+                    Is Hydropath Suitable for Your System?
+                  </h2>
+                  <p className="text-slate-600 text-lg mb-8">
+                    If your facility faces any of these regional challenges, our electronic conditioning technology guarantees measurable relief.
+                  </p>
+                  
+                  <ul className="space-y-5">
+                    {[
+                      'Is your water supply causing rapid limescale and biofouling formation?',
+                      'Are you experiencing frequent downtime and heavy maintenance requirements?',
+                      'Are you facing increasing chemical treatment costs and stricter environmental regulation pressure?'
+                    ].map((item, i) => (
+                      <li key={i} className="flex items-start">
+                        <ShieldCheck className="w-6 h-6 text-[#00a9a2] mr-4 flex-shrink-0 mt-0.5" />
+                        <span className="text-lg text-[#3c4687] font-medium leading-relaxed">{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                
+                <div className="bg-[#f0f9f8] p-10 lg:p-16 border-t lg:border-t-0 lg:border-l border-[#00a9a2]/10 flex flex-col justify-center relative z-10">
+                  <h3 className="text-2xl font-bold text-[#3c4687] mb-4 flex items-center">
+                    <Activity className="w-6 h-6 text-[#00a9a2] mr-3" />
+                    Why Act Now?
+                  </h3>
+                  <p className="text-slate-600 mb-6 leading-relaxed">
+                    Every week of delay allows scale to harden and biofilms to mature, actively degrading your heat transfer efficiency. 
+                    With rising energy tariffs and chemical costs, delaying implementation simply means compounding your financial and operational losses.
+                  </p>
+                  <p className="text-slate-600 font-bold mb-10 text-lg">
+                    Stop treating symptoms. Solve the root cause today.
+                  </p>
+                  
+                  <button className="w-full bg-[#00a9a2] hover:bg-[#008f89] text-white font-bold text-lg px-8 py-4 rounded-xl transition-all shadow-md text-center">
+                    Book Technical Consultation
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 12. TESTIMONIALS (Turquoise - Bottom Section) */}
+        <section className="py-24 bg-[#f0f9f8] border-t border-[#00a9a2]/10">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-[10]">
+            <h2 className="text-3xl md:text-4xl font-bold text-[#3c4687] text-center mb-16">Trusted Across the Region</h2>
+            
+            <div className="grid md:grid-cols-3 gap-8">
+              {[
+                {
+                  quote: "Our facility was struggling with severe biofouling in the cooling towers. Since installing Hydropath, we've completely eliminated our biocide usage and our maintenance downtime has vanished.",
+                  role: "Facilities Manager",
+                  company: "Technology Campus"
+                },
+                {
+                  quote: "The ROI was less than 8 months. The reduction in energy costs from having clean, scale-free heat exchangers alone completely paid for the units.",
+                  role: "Chief Engineer",
+                  company: "Luxury Resort Hotel"
+                },
+                {
+                  quote: "We used to spend days chemically cleaning our boiler network. Now, they run perfectly clean year round. It's an absolute game changer for our operations.",
+                  role: "Plant Operator",
+                  company: "Food Processing Plant"
+                }
+              ].map((testimonial, i) => (
+                <div key={i} className="bg-white p-8 rounded-2xl relative shadow-sm border border-slate-100">
+                  <Quote className="w-10 h-10 text-[#00a9a2]/20 absolute top-6 left-6" />
+                  <p className="text-slate-700 leading-relaxed relative z-10 pt-4 mb-6 italic">
+                    "{testimonial.quote}"
+                  </p>
+                  <div className="pt-4 border-t border-slate-100">
+                    <p className="font-bold text-[#3c4687]">{testimonial.role}</p>
+                    <p className="text-sm text-slate-500">{testimonial.company}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+      </main>
+
+      {/* --- FOOTER --- */}
+      <footer className="bg-[#3c4687] text-slate-300 pt-20 pb-10 relative z-[20]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-8 mb-16">
+            
+            <div className="col-span-2 lg:col-span-2">
+              <div className="flex items-center mb-6">
+                <HydropathLogo className="h-10 w-auto brightness-0 invert opacity-90" />
+              </div>
+              <p className="text-slate-400 mb-6 max-w-sm leading-relaxed">
+                The global leader in advanced electronic water treatment technology. Reducing scale, biofouling, and chemical dependency across Asia.
+              </p>
+            </div>
+
+            <div>
+              <h4 className="text-white font-bold mb-4 uppercase text-sm tracking-wider">Company</h4>
+              <ul className="space-y-3">
+                <li><span className="hover:text-[#00a9a2] transition-colors cursor-pointer">Intro & Story</span></li>
+                <li><span className="hover:text-[#00a9a2] transition-colors cursor-pointer">Mission & Vision</span></li>
+                <li><span className="hover:text-[#00a9a2] transition-colors cursor-pointer">Awards</span></li>
+                <li><span className="hover:text-[#00a9a2] transition-colors cursor-pointer">Distributor Network</span></li>
+              </ul>
+            </div>
+
+            <div>
+              <h4 className="text-white font-bold mb-4 uppercase text-sm tracking-wider">Resources</h4>
+              <ul className="space-y-3">
+                <li><span className="hover:text-[#00a9a2] transition-colors cursor-pointer">Asia Case Studies</span></li>
+                <li><span className="hover:text-[#00a9a2] transition-colors cursor-pointer">Tech Overview</span></li>
+                <li><span className="hover:text-[#00a9a2] transition-colors cursor-pointer">Insights Blog</span></li>
+                <li><span className="hover:text-[#00a9a2] transition-colors cursor-pointer">UK Website</span></li>
+              </ul>
+            </div>
+
+            <div>
+              <h4 className="text-white font-bold mb-4 uppercase text-sm tracking-wider">Connect</h4>
+              <ul className="space-y-3">
+                <li><span className="hover:text-[#00a9a2] transition-colors cursor-pointer">LinkedIn</span></li>
+                <li><span className="hover:text-[#00a9a2] transition-colors cursor-pointer">YouTube</span></li>
+                <li><span className="hover:text-[#00a9a2] transition-colors cursor-pointer">Facebook</span></li>
+                <li><span className="hover:text-[#00a9a2] transition-colors cursor-pointer">Contact Us</span></li>
+              </ul>
+            </div>
+          </div>
+
+          <div className="border-t border-white/10 pt-8 flex flex-col md:flex-row justify-between items-center text-sm text-slate-400">
+            <p>&copy; {new Date().getFullYear()} Hydropath Asia. All rights reserved.</p>
+            <div className="space-x-4 mt-4 md:mt-0 flex">
+              <span className="hover:text-white transition-colors cursor-pointer">Privacy Policy</span>
+              <span>|</span>
+              <span className="hover:text-white transition-colors cursor-pointer">Terms of Service</span>
+            </div>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
